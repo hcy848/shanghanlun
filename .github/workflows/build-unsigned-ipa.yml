@@ -43,6 +43,11 @@ jobs:
           set -euo pipefail
           APP_PATH="build/Build/Products/Release-iphoneos/ShanghanRecitation.app"
           test -d "$APP_PATH"
+          # 确保 Info.plist 含 CFBundleExecutable（全能签必需字段）
+          /usr/libexec/PlistBuddy -c "Add :CFBundleExecutable string ShanghanRecitation" "$APP_PATH/Info.plist" 2>/dev/null || true
+          EXEC=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP_PATH/Info.plist" 2>/dev/null || true)
+          echo "CFBundleExecutable=$EXEC"
+          test -n "$EXEC"
           mkdir -p ipa/Payload
           cp -R "$APP_PATH" ipa/Payload/
           (cd ipa && /usr/bin/zip -qry ../ShanghanRecitation-unsigned.ipa Payload)
