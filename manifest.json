@@ -1,0 +1,43 @@
+{
+  "appName": "伤寒背诵",
+  "version": "0.2.0",
+  "platform": [
+    "iPhone",
+    "iPad"
+  ],
+  "minimum_iOS": "26.0",
+  "record_count": 239,
+  "source": "伤寒论日课_灵动专注版.html / const RECORDS",
+  "ordering": "preserved exactly; no numeric sorting",
+  "first_ids": [
+    "1",
+    "180",
+    "263",
+    "273",
+    "281",
+    "326",
+    "2",
+    "3"
+  ],
+  "last_ids": [
+    "385",
+    "387",
+    "391",
+    "393",
+    "394",
+    "396",
+    "397",
+    "398"
+  ],
+  "sections": [
+    "太阳病",
+    "阳明病",
+    "少阳病",
+    "太阴病",
+    "少阴病",
+    "厥阴病",
+    "霍乱病",
+    "阴阳易差后劳复"
+  ],
+  "liquid_glass": "Native SwiftUI system navigation plus iOS 26+ GlassEffectContainer and glassEffect controls"
+}
