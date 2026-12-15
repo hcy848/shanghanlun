@@ -34,6 +34,24 @@ struct Article: Codable, Identifiable, Hashable {
 struct StudyData: Codable {
     // 沿用旧字段名，兼容此前备份
     var tasksByDay: [String: [String]] = [:]
+    // 挖空复习：条文 id -> 被挖空的短句片段
+    var clozes: [String: [String]] = [:]
+}
+
+/// 把原文按标点断成短句（标点留在前一句尾），供用户点选挖空
+func splitFragments(_ text: String) -> [String] {
+    let punct: [Character] = ["，", "。", "；", "、", "：", ",", ";", ":", "？", "！", "?", "!"]
+    var result: [String] = []
+    var cur = ""
+    for ch in text {
+        cur.append(ch)
+        if punct.contains(ch) {
+            if !cur.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { result.append(cur) }
+            cur = ""
+        }
+    }
+    if !cur.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { result.append(cur) }
+    return result
 }
 
 @MainActor
@@ -81,6 +99,35 @@ final class StudyStore: ObservableObject {
     func article(_ id: String) -> Article? { articles.first { $0.id == id } }
     func isSelectedToday(_ id: String) -> Bool { todayIDs.contains(id) }
     func idsOnDay(_ key: String) -> [String] { data.tasksByDay[key] ?? [] }
+
+    // MARK: 挖空复习
+    func clozeFragments(_ id: String) -> [String] { data.clozes[id] ?? [] }
+    func setCloze(_ id: String, fragments: [String]) {
+        if fragments.isEmpty { data.clozes.removeValue(forKey: id) }
+        else { data.clozes[id] = fragments }
+    }
+    func isCloze(_ id: String, _ fragment: String) -> Bool { clozeFragments(id).contains(fragment) }
+    /// 所有设过挖空的条文 id（按原文顺序）
+    var clozeArticleIDs: [String] {
+        articles.filter { !clozeFragments($0.id).isEmpty }.map(\.id)
+    }
+    /// 生成遮挡后的文本：挖空片段替换为等长下划线
+    func maskedText(_ article: Article) -> String {
+        var out = article.text
+        for frag in clozeFragments(article.id) {
+            let mask = String(repeating: "_", count: max(4, min(frag.count, 14)))
+            out = out.replacingOccurrences(of: frag, with: mask)
+        }
+        return out
+    }
+    /// 揭晓文本：给挖空片段加【】高亮
+    func revealedText(_ article: Article) -> String {
+        var out = article.text
+        for frag in clozeFragments(article.id) {
+            out = out.replacingOccurrences(of: frag, with: "【\(frag)】")
+        }
+        return out
+    }
 
     func toggleToday(_ article: Article) {
         var ids = todayIDs
@@ -381,6 +428,7 @@ struct ArticleDetailView: View {
     @EnvironmentObject private var store: StudyStore
     @Environment(\.dismiss) private var dismiss
     let article: Article
+    @State private var showingCloze = false
 
     var body: some View {
         NavigationStack {
@@ -412,9 +460,26 @@ struct ArticleDetailView: View {
                             .frame(maxWidth: .infinity).padding(.vertical, 5)
                         }
                         .buttonStyle(.glassProminent)
+
+                        Button {
+                            showingCloze = true
+                        } label: {
+                            Label(
+                                store.clozeFragments(article.id).isEmpty
+                                    ? "设置挖空（自选要遮住的短句）"
+                                    : "编辑挖空（已选 \(store.clozeFragments(article.id).count) 处）",
+                                systemImage: "text.badge.minus"
+                            )
+                            .frame(maxWidth: .infinity).padding(.vertical, 5)
+                        }
+                        .buttonStyle(.glass)
                     }
                     .padding()
                 }
+            }
+            .sheet(isPresented: $showingCloze) {
+                ClozeEditorView(article: article)
+                    .environmentObject(store)
             }
             .navigationTitle("条文详情")
             .navigationBarTitleDisplayMode(.inline)
@@ -423,6 +488,77 @@ struct ArticleDetailView: View {
                     Button("完成") { dismiss() }.buttonStyle(.glass)
                 }
             }
+        }
+    }
+}
+
+// MARK: - 挖空编辑器
+
+struct ClozeEditorView: View {
+    @EnvironmentObject private var store: StudyStore
+    @Environment(\.dismiss) private var dismiss
+    let article: Article
+    @State private var selected: Set<String> = []
+
+    private var fragments: [String] { splitFragments(article.text) }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PageBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("点选要遮住的短句，复习时这些地方会变成空格让你回忆。可多选。")
+                            .font(.subheadline).foregroundStyle(.secondary)
+
+                        HStack {
+                            Text("已选 \(selected.count) 处").font(.caption.weight(.semibold)).foregroundStyle(.green)
+                            Spacer()
+                            Button("全选") { selected = Set(fragments) }.buttonStyle(.glass)
+                            Button("清空") { selected.removeAll() }.buttonStyle(.glass)
+                        }
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(fragments, id: \.self) { frag in
+                                Button {
+                                    if selected.contains(frag) { selected.remove(frag) }
+                                    else { selected.insert(frag) }
+                                } label: {
+                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                        Image(systemName: selected.contains(frag) ? "checkmark.square.fill" : "square")
+                                            .foregroundStyle(selected.contains(frag) ? .green : .secondary)
+                                        Text(frag)
+                                            .font(.system(size: 16, design: .serif))
+                                            .foregroundStyle(selected.contains(frag) ? .primary : .secondary)
+                                            .multilineTextAlignment(.leading)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(12)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(
+                                        Color(uiColor: .secondarySystemGroupedBackground),
+                                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .padding()
+                }
+            }
+            .navigationTitle("设置挖空")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("完成") {
+                        store.setCloze(article.id, fragments: fragments.filter { selected.contains($0) })
+                        dismiss()
+                    }
+                    .buttonStyle(.glassProminent)
+                }
+            }
+            .onAppear { selected = Set(store.clozeFragments(article.id)) }
         }
     }
 }
@@ -445,8 +581,9 @@ struct ReviewView: View {
                 ScrollView {
                     VStack(spacing: 16) {
                         Picker("模式", selection: $mode) {
-                            Text("随机复习").tag(0)
+                            Text("随机").tag(0)
                             Text("日期范围").tag(1)
+                            Text("挖空").tag(2)
                         }
                         .pickerStyle(.segmented)
                         .onChange(of: mode) { rebuild() }
@@ -455,11 +592,9 @@ struct ReviewView: View {
 
                         if pool.isEmpty {
                             EmptyStateView(
-                                title: "暂无可复习的条文",
-                                symbol: "rectangle.stack",
-                                message: mode == 0
-                                    ? "先在「条文」页勾选过条文，再来随机复习。"
-                                    : "所选日期范围内没有勾选记录。"
+                                title: emptyTitle,
+                                symbol: mode == 2 ? "text.badge.minus" : "rectangle.stack",
+                                message: emptyMessage
                             )
                         } else {
                             reviewCard
@@ -493,24 +628,36 @@ struct ReviewView: View {
 
             SoftCard {
                 VStack(spacing: 14) {
-                    Text("根据下面的线索回忆原文")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Text(a.hint)
-                        .font(.system(size: 26, weight: .semibold, design: .serif))
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                    if revealed {
-                        Divider()
-                        Text(a.text)
+                    if mode == 2 {
+                        Text("回忆空格处的内容")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Text(revealed ? store.revealedText(a) : store.maskedText(a))
                             .font(.system(size: 18, design: .serif))
-                            .lineSpacing(8)
-                            .textSelection(.enabled)
+                            .lineSpacing(9)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(revealed)
+                    } else {
+                        Text("根据下面的线索回忆原文")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Text(a.hint)
+                            .font(.system(size: 26, weight: .semibold, design: .serif))
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                        if revealed {
+                            Divider()
+                            Text(a.text)
+                                .font(.system(size: 18, design: .serif))
+                                .lineSpacing(8)
+                                .textSelection(.enabled)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity)
             }
 
-            Button(revealed ? "隐藏原文" : "揭晓原文") { revealed.toggle() }
+            Button(revealed ? (mode == 2 ? "隐藏答案" : "隐藏原文")
+                            : (mode == 2 ? "揭晓答案" : "揭晓原文")) { revealed.toggle() }
                 .buttonStyle(.glassProminent)
 
             HStack {
@@ -521,12 +668,26 @@ struct ReviewView: View {
         }
     }
 
+    private var emptyTitle: String {
+        mode == 2 ? "还没有挖空条文" : "暂无可复习的条文"
+    }
+    private var emptyMessage: String {
+        switch mode {
+        case 2: return "去「条文」页打开任意条文，点「设置挖空」自选要遮住的短句。"
+        case 1: return "所选日期范围内没有勾选记录。"
+        default: return "先在「条文」页勾选过条文，再来随机复习。"
+        }
+    }
+
     private func rebuild() {
         let ids: [String]
-        if mode == 0 {
-            ids = store.allPlannedIDs
-        } else {
+        switch mode {
+        case 2:
+            ids = store.clozeArticleIDs
+        case 1:
             ids = store.ids(from: startDate, to: endDate)
+        default:
+            ids = store.allPlannedIDs
         }
         pool = ids.compactMap { store.article($0) }.shuffled()
         index = 0
