@@ -636,7 +636,7 @@ struct ReviewView: View {
                             .lineSpacing(9)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(revealed)
+                            .textSelection(revealed ? .enabled : .disabled)
                     } else {
                         Text("根据下面的线索回忆原文")
                             .font(.caption).foregroundStyle(.secondary)
