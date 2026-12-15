@@ -385,11 +385,11 @@ struct TodayView: View {
                                     Label("开始背诵", systemImage: "play.fill")
                                         .frame(maxWidth: .infinity).padding(.vertical, 5)
                                 }
-                                .buttonStyle(.glassProminent)
+                                .buttonStyle(.borderedProminent)
                                 .disabled(selectedArticles.isEmpty)
                                 if selectedKey != store.todayKey {
                                     Button("回到今天") { selectedDate = Date(); store.setActiveDay(store.todayKey) }
-                                        .buttonStyle(.glass)
+                                        .buttonStyle(.bordered)
                                 }
                             }
                         }
@@ -563,7 +563,7 @@ struct ArticleDetailView: View {
                             )
                             .frame(maxWidth: .infinity).padding(.vertical, 5)
                         }
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.borderedProminent)
 
                         Button {
                             showingCloze = true
@@ -576,7 +576,7 @@ struct ArticleDetailView: View {
                             )
                             .frame(maxWidth: .infinity).padding(.vertical, 5)
                         }
-                        .buttonStyle(.glass)
+                        .buttonStyle(.bordered)
                     }
                     .padding()
                 }
@@ -589,7 +589,7 @@ struct ArticleDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("完成") { dismiss() }.buttonStyle(.glass)
+                    Button("完成") { dismiss() }.buttonStyle(.bordered)
                 }
             }
         }
@@ -618,8 +618,8 @@ struct ClozeEditorView: View {
                         HStack {
                             Text("已选 \(selected.count) 处").font(.caption.weight(.semibold)).foregroundStyle(.green)
                             Spacer()
-                            Button("全选") { selected = Set(fragments) }.buttonStyle(.glass)
-                            Button("清空") { selected.removeAll() }.buttonStyle(.glass)
+                            Button("全选") { selected = Set(fragments) }.buttonStyle(.bordered)
+                            Button("清空") { selected.removeAll() }.buttonStyle(.bordered)
                         }
 
                         VStack(alignment: .leading, spacing: 8) {
@@ -659,7 +659,7 @@ struct ClozeEditorView: View {
                         store.setCloze(article.id, fragments: fragments.filter { selected.contains($0) })
                         dismiss()
                     }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
                 }
             }
             .onAppear { selected = Set(store.clozeFragments(article.id)) }
@@ -718,7 +718,7 @@ struct ReviewView: View {
                 DatePicker("开始日期", selection: $startDate, displayedComponents: .date)
                 DatePicker("结束日期", selection: $endDate, displayedComponents: .date)
                 Button("按此范围抽背") { rebuild() }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -761,12 +761,12 @@ struct ReviewView: View {
 
             Button(revealed ? (mode == 2 ? "隐藏答案" : "隐藏原文")
                             : (mode == 2 ? "揭晓答案" : "揭晓原文")) { revealed.toggle() }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
 
             HStack {
-                Button("上一条") { move(-1) }.buttonStyle(.glass).disabled(index == 0)
-                Button("下一条") { move(1) }.buttonStyle(.glass).disabled(index >= pool.count - 1)
-                Button("换一批") { reshuffle() }.buttonStyle(.glass)
+                Button("上一条") { move(-1) }.buttonStyle(.bordered).disabled(index == 0)
+                Button("下一条") { move(1) }.buttonStyle(.bordered).disabled(index >= pool.count - 1)
+                Button("换一批") { reshuffle() }.buttonStyle(.bordered)
             }
         }
     }
@@ -972,7 +972,7 @@ struct StudyView: View {
             PageBackground()
             VStack(spacing: 16) {
                 HStack {
-                    Button("‹ 返回") { onExit() }.buttonStyle(.glass)
+                    Button("‹ 返回") { onExit() }.buttonStyle(.bordered)
                     Spacer()
                     Text("今日背诵").font(.caption.weight(.semibold)).tracking(1)
                     Spacer()
@@ -981,7 +981,7 @@ struct StudyView: View {
                             .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                         if let a = article, !store.hides(for: a.id).isEmpty {
                             Button { showSettings() } label: { Image(systemName: "eye.slash") }
-                                .buttonStyle(.glass)
+                                .buttonStyle(.bordered)
                         }
                     }
                 }
@@ -1025,15 +1025,15 @@ struct StudyView: View {
 
                     HStack {
                         Button("上一条") { index = max(0, index - 1) }
-                            .buttonStyle(.glass).disabled(index == 0)
+                            .buttonStyle(.bordered).disabled(index == 0)
                         Spacer()
                         Button("下一条") { if index < ids.count { index += 1 } }
-                            .buttonStyle(.glass).disabled(index >= ids.count - 1)
+                            .buttonStyle(.bordered).disabled(index >= ids.count - 1)
                     }
                 } else {
                     Spacer()
                     EmptyStateView(title: "今日背诵完成", symbol: "checkmark.seal", message: "本轮任务已结束。")
-                    Button("返回") { onExit() }.buttonStyle(.glassProminent)
+                    Button("返回") { onExit() }.buttonStyle(.borderedProminent)
                     Spacer()
                 }
             }
