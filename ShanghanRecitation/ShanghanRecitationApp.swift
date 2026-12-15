@@ -729,23 +729,29 @@ struct StudyView: View {
                 }
 
                 if let article {
-                    SoftCard {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text(article.section.uppercased())
-                                .font(.caption2.bold()).tracking(2).foregroundStyle(.secondary)
-                            Text("\(article.id).")
-                                .font(.system(size: 40, weight: .semibold, design: .rounded))
-                                .foregroundStyle(.green)
-                            if !article.formulas.isEmpty {
-                                Text("方剂：" + article.formulas.joined(separator: "、"))
-                                    .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
+                    ScrollView {
+                        SoftCard {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text(article.section.uppercased())
+                                    .font(.caption2.bold()).tracking(2).foregroundStyle(.secondary)
+                                Text("\(article.id).")
+                                    .font(.system(size: 40, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(.green)
+                                if !article.formulas.isEmpty {
+                                    Text("方剂：" + article.formulas.joined(separator: "、"))
+                                        .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
+                                }
+                                Text(article.text)
+                                    .font(.system(size: 20, design: .serif)).lineSpacing(10)
+                                    .textSelection(.enabled)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
-                            Text(article.text)
-                                .font(.system(size: 20, design: .serif)).lineSpacing(10)
-                                .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .frame(maxHeight: .infinity)
+                    .scrollBounceBehavior(.basedOnSize)
+
                     HStack {
                         Button("上一条") { index = max(0, index - 1) }
                             .buttonStyle(.glass).disabled(index == 0)
@@ -754,8 +760,10 @@ struct StudyView: View {
                             .buttonStyle(.glass).disabled(index >= ids.count - 1)
                     }
                 } else {
+                    Spacer()
                     EmptyStateView(title: "今日背诵完成", symbol: "checkmark.seal", message: "本轮任务已结束。")
                     Button("返回") { onExit() }.buttonStyle(.glassProminent)
+                    Spacer()
                 }
             }
             .padding()
