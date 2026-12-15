@@ -686,15 +686,68 @@ struct DayRecordRow: View {
 
     var body: some View {
         let ids = store.idsOnDay(key)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(displayDate).font(.headline)
-                Spacer()
-                Text("\(ids.count) 条").font(.caption).foregroundStyle(.secondary)
+        let articles = ids.compactMap { store.article($0) }
+        DisclosureGroup {
+            if articles.isEmpty {
+                Text("该日记录暂无对应条文").font(.caption).foregroundStyle(.secondary)
+                    .padding(.top, 4)
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(articles) { article in
+                        NavigationLink {
+                            ArticleDetailView(article: article)
+                        } label: {
+                            DayRecordRowArticle(article: article)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.top, 8)
             }
-            Text(ids.map { store.article($0)?.hint ?? "第 \($0) 条" }.joined(separator: "、"))
-                .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(displayDate).font(.headline)
+                    Spacer()
+                    Text("\(ids.count) 条").font(.caption).foregroundStyle(.secondary)
+                }
+                Text(articles.map(\.hint).joined(separator: "、"))
+                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+            }
         }
-        .padding(.vertical, 4)
+    }
+}
+
+/// 记录页展开后的单条：编号 + 方剂名 + 原文全文（普通材质，可点进详情）
+struct DayRecordRowArticle: View {
+    let article: Article
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text("\(article.id).")
+                    .font(.caption.bold().monospacedDigit())
+                    .foregroundStyle(.green)
+                if !article.formulas.isEmpty {
+                    Text(article.formulas.joined(separator: "、"))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.orange)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Text(article.section).font(.caption2).foregroundStyle(.secondary)
+            }
+            Text(article.text)
+                .font(.system(size: 14, design: .serif))
+                .lineSpacing(6)
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            Color(uiColor: .secondarySystemGroupedBackground),
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
     }
 }
