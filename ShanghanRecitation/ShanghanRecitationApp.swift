@@ -128,7 +128,7 @@ final class StudyStore: ObservableObject {
     var todayKey: String { ymdString(Date()) }
 
     /// 当前操作日期（今日页切换的日期）；在此日期上添加/移除条文
-    @Published var activeDayKey: String {
+    @Published var activeDayKey: String = "" {
         didSet { UserDefaults.standard.set(activeDayKey, forKey: "shanghan.activeDay") }
     }
     var activeIDs: [String] { data.tasksByDay[activeDayKey] ?? [] }
